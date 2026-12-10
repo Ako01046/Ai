@@ -1,0 +1,39 @@
+name: Godot APK Derle
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Godot ve Export Templates kur
+        run: |
+          GODOT_VER="4.3-stable"
+          wget -q "[https://github.com/godotengine/godot/releases/download/$](https://github.com/godotengine/godot/releases/download/$){GODOT_VER}/Godot_v${GODOT_VER}_linux.x86_64.zip"
+          wget -q "[https://github.com/godotengine/godot/releases/download/$](https://github.com/godotengine/godot/releases/download/$){GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VER}_linux.x86_64.zip"
+          mv "Godot_v${GODOT_VER}_linux.x86_64" /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VER}
+          unzip -q "Godot_v${GODOT_VER}_export_templates.tpz" -d ~/.local/share/godot/export_templates/
+          mv ~/.local/share/godot/export_templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VER}/ || true
+
+      - name: Android SDK ve JDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Debug Keystore oluştur ve APK al
+        run: |
+          keytool -genkeypair -v -keystore ~/.android/debug.keystore -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p benim_ai_oyunum
+          godot --headless --path ./benim_ai_oyunum --export-debug "Android" ./benim_ai_oyunum.apk
+
+      - name: APK dosyasını Artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: oyun-apk
+          path: benim_ai_oyunum.apk
